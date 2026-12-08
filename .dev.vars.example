@@ -1,0 +1,16 @@
+# Copy this file to .dev.vars for `wrangler pages dev`.
+# .dev.vars is git-ignored. Never commit real keys.
+
+# Pick ONE email provider:
+BREVO_API_KEY=
+# RESEND_API_KEY=
+
+# Verified sender address:
+FROM_EMAIL=contact@dhamotharan.in
+FROM_NAME=Dhamotharan Portfolio
+
+# Where notifications are delivered (defaults to contact@dhamotharan.in):
+NOTIFY_EMAIL=contact@dhamotharan.in
+
+# Optional: comma-separated IPs that never trigger visitor emails:
+IGNORE_IPS=

@@ -1,0 +1,152 @@
+# Visitor notifications + chat lead capture
+
+This adds two Cloudflare Pages Functions to the static portfolio:
+
+| Endpoint | What it does |
+| --- | --- |
+| `POST /api/track` | Runs once per browser session. Reads the real visitor IP from Cloudflare (`CF-Connecting-IP`), de-duplicates unique visitors by a **hashed IP** in KV (90-day TTL), and emails you on the first visit. |
+| `POST /api/lead` | Receives the contact form and the chatbot lead form (name + email/phone + message + chat transcript) and emails it to you. |
+
+Source files:
+
+- `functions/api/track.js`
+- `functions/api/lead.js`
+- `functions/_lib/email.js` (shared helpers — the leading `_` keeps it out of routing)
+
+The browser also stores a visitor id in `localStorage` and the chat transcript in memory, so the lead email includes context without any database.
+
+---
+
+## 1. Pick an email provider
+
+The Worker cannot log in to Zoho Mail over SMTP, so it sends through an HTTP API. Either provider works — set **one** of the keys below.
+
+### Option A — Brevo (easiest with your existing domain)
+
+1. Create a free account at <https://www.brevo.com> (300 emails/day free).
+2. Go to **Senders & IP → Senders → Add a sender** and verify `contact@dhamotharan.in`.
+3. Go to **SMTP & API → API Keys → Generate a new API key**.
+4. Add `BREVO_API_KEY` and `FROM_EMAIL=contact@dhamotharan.in` in Cloudflare (step 2).
+
+### Option B — Resend
+
+1. Create an account at <https://resend.com>.
+2. Add and verify the `dhamotharan.in` domain (add the DNS records it gives you).
+3. Create an API key.
+4. Add `RESEND_API_KEY` and `FROM_EMAIL=Portfolio <notify@dhamotharan.in>` in Cloudflare.
+
+---
+
+## 2. Add the settings to Cloudflare Pages
+
+Cloudflare Dashboard → **Workers & Pages** → your Pages project → **Settings**.
+
+### 2a. Environment variables
+
+Add these to **Production** (and **Preview** if you use preview deployments):
+
+| Variable | Required | Example | Purpose |
+| --- | --- | --- | --- |
+| `BREVO_API_KEY` | one of these | `xkeysib-...` | Brevo API key |
+| `RESEND_API_KEY` | one of these | `re_...` | Resend API key |
+| `FROM_EMAIL` | yes | `contact@dhamotharan.in` | Verified sender address |
+| `FROM_NAME` | no | `Dhamotharan Portfolio` | Sender display name (Brevo) |
+| `NOTIFY_EMAIL` | no | `contact@dhamotharan.in` | Where notifications are sent. Defaults to `contact@dhamotharan.in`. |
+| `IGNORE_IPS` | no | `49.207.x.x,103.21.x.x` | Comma-separated IPs that never trigger visitor emails (use for your own home/office IP). |
+
+### 2b. KV namespace (recommended)
+
+A KV namespace is what makes "unique visitor" detection reliable across requests and deployments. Without it, de-duplication only lasts inside one Worker instance (about an hour), so you may get occasional repeat emails.
+
+1. **Workers & Pages → KV → Create a namespace** (e.g. `portfolio-visitors`).
+2. Back in the Pages project → **Settings → Bindings → Add → KV namespace**:
+   - Variable name: `VISITORS`
+   - KV namespace: `portfolio-visitors`
+3. Add the binding for **Production** and **Preview**.
+
+> If you deploy with `wrangler pages deploy`, add this to `wrangler.toml` instead:
+>
+> ```toml
+> name = "dhamotharan-portfolio"
+> pages_build_output_dir = "."
+> compatibility_date = "2026-01-01"
+>
+> [[kv_namespaces]]
+> binding = "VISITORS"
+> id = "<your-kv-namespace-id>"
+> ```
+
+---
+
+## 3. Deploy
+
+Commit and push — Cloudflare Pages rebuilds automatically:
+
+```bash
+git add functions index.html NOTIFICATIONS-SETUP.md .dev.vars.example
+git commit -m "Add visitor notifications and chat lead capture"
+git push origin main
+```
+
+No build command is needed; `index.html` stays the static output.
+
+---
+
+## 4. Test it
+
+1. Open `https://dhamotharan.in/` in a private window with a different network (mobile data works well) — you should get one "New unique visitor" email.
+2. Reload: no second email (same IP, inside the 90-day window).
+3. Open the chat, ask two questions, fill the lead form → "New chat lead" email.
+4. Submit the contact form → "New enquiry" email.
+
+### Stop your own visits from notifying you
+
+- Add your IP to `IGNORE_IPS` (comma-separated), **or**
+- Visit `https://dhamotharan.in/?notrack=1` once in that browser — it saves an opt-out in `localStorage`.
+
+Clearing site data or using a private window will re-enable tracking.
+
+### Local development
+
+```bash
+npm install -g wrangler
+cp .dev.vars.example .dev.vars   # then fill in your keys
+wrangler pages dev . --kv VISITORS --port 8788
+```
+
+Then open <http://localhost:8788>.
+
+`wrangler pages dev` reads `.dev.vars` automatically. `.dev.vars` is git-ignored — never commit it.
+
+---
+
+## How "unique visitor by IP" works
+
+1. The browser calls `/api/track` once per session.
+2. Cloudflare supplies the client IP in `CF-Connecting-IP` (the browser cannot spoof it).
+3. The function hashes the IP with SHA-256 and looks up `visit:<hash>` in the `VISITORS` KV namespace.
+4. If the key is new: send the email, then store the key with a 90-day TTL.
+5. If the key exists: do nothing (return `{ ok: true, unique: false }`).
+
+The email contains the full IP, city/region/country, ISP/ASN, page, referrer, device, screen, language and visitor id. Nothing is shown publicly on the site.
+
+### Privacy note
+
+You are collecting IP addresses for security/analytics. Consider adding a short line to the site (or a privacy page) such as:
+
+> This site records visits (IP address and basic device information) and stores contact details you submit, solely to respond to enquiries.
+
+The KV store only keeps a **hash** of the IP, not the raw address; the raw IP appears only in the notification email.
+
+---
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+| --- | --- |
+| Contact form shows "Could not send right now" | No email provider configured, or the API key/sender is invalid. Check the Pages Functions logs. |
+| No visitor email, but leads work | `VISITORS` KV binding missing (tracking still works, just de-dupes in memory), or the page was opened from `file://` where `/api/*` does not exist. |
+| Repeated visitor emails | KV binding missing, or the visitor is behind a changing IP (mobile networks commonly rotate IPs). |
+| `503 email_not_configured` | Add `BREVO_API_KEY` or `RESEND_API_KEY` and redeploy. |
+| `502 delivery_failed` | Provider rejected the send — usually an unverified sender/domain. Check the function logs. |
+| `429 rate_limited` | More than 6 leads from one IP in an hour. |

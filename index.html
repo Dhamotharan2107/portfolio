@@ -431,6 +431,26 @@
         .chat-input:focus { border-color: var(--primary); }
         .chat-send { background: var(--primary); border: none; border-radius: 12px; padding: 0 1.25rem; color: var(--pure-white); cursor: pointer; display: flex; align-items: center; transition: background 0.2s; flex-shrink: 0; }
         .chat-send:hover { background: var(--secondary); }
+        .chat-send:disabled { opacity: 0.5; cursor: not-allowed; }
+        .chat-header-actions { margin-left: auto; }
+        .chat-details-btn { font-family: var(--font-mono); font-size: 0.68rem; padding: 0.35rem 0.65rem; border-radius: 8px; border: 1px solid var(--border-soft); background: rgba(255,255,255,0.03); color: var(--text); cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+        .chat-details-btn:hover { background: var(--primary); color: var(--pure-white); border-color: var(--primary); }
+        .chat-msg.chat-lead-msg { max-width: 96%; width: 96%; padding: 1rem; }
+        .chat-lead-form { display: flex; flex-direction: column; gap: 0.55rem; width: 100%; }
+        .chat-lead-form .row { display: flex; gap: 0.5rem; }
+        .chat-lead-form .row > * { flex: 1; min-width: 0; }
+        .chat-lead-form input, .chat-lead-form textarea { width: 100%; background: var(--bg); border: 1px solid var(--border-soft); border-radius: 8px; padding: 0.6rem 0.7rem; color: var(--pure-white); font-family: var(--font-body); font-size: 0.8rem; outline: none; transition: border-color 0.2s; }
+        .chat-lead-form input:focus, .chat-lead-form textarea:focus { border-color: var(--primary); }
+        .chat-lead-form textarea { resize: vertical; min-height: 52px; }
+        .chat-lead-form button { background: var(--primary); border: none; border-radius: 8px; padding: 0.65rem 0.9rem; color: var(--pure-white); font-family: var(--font-body); font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+        .chat-lead-form button:hover { background: var(--secondary); }
+        .chat-lead-form button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .chat-lead-status { font-size: 0.72rem; line-height: 1.4; color: #f87171; min-height: 0; margin: 0; }
+        .chat-lead-status.success { color: #34d399; }
+        .form-status { font-size: 0.88rem; line-height: 1.5; margin: 0; }
+        .form-status.success { color: #34d399; }
+        .form-status.error { color: #f87171; }
+        .form-status a { color: var(--highlight); text-decoration: underline; }
 
         /* Responsive Media Queries */
         @media (min-width: 1025px) {
@@ -748,11 +768,13 @@
                     </ul>
                     </address>
                 </div>
-                <form class="contact-form reveal-right" id="contactForm">
-                    <div class="form-group"><label class="form-label">Name</label><input type="text" name="name" class="form-input" required></div>
-                    <div class="form-group"><label class="form-label">Email</label><input type="email" name="email" class="form-input" required></div>
-                    <div class="form-group"><label class="form-label">Project Details</label><textarea name="message" class="form-textarea" required></textarea></div>
+                <form class="contact-form reveal-right" id="contactForm" novalidate>
+                    <div class="form-group"><label class="form-label" for="contactName">Name</label><input type="text" id="contactName" name="name" class="form-input" autocomplete="name" required></div>
+                    <div class="form-group"><label class="form-label" for="contactEmail">Email</label><input type="email" id="contactEmail" name="email" class="form-input" autocomplete="email" required></div>
+                    <div class="form-group"><label class="form-label" for="contactMessage">Project Details</label><textarea id="contactMessage" name="message" class="form-textarea" required></textarea></div>
+                    <input type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;">
                     <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Send Inquiry</button>
+                    <p class="form-status" id="contactStatus" role="status" aria-live="polite"></p>
                 </form>
             </div>
         </div>
@@ -776,29 +798,33 @@
         </div>
     </footer>
 
-    <div class="chat-toggle" id="chatToggle">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+    <div class="chat-toggle" id="chatToggle" role="button" tabindex="0" aria-label="Open chat assistant" aria-expanded="false" aria-controls="chatWindow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
     </div>
-    <div class="chat-window" id="chatWindow">
+    <div class="chat-window" id="chatWindow" role="dialog" aria-label="Portfolio Assistant chat">
         <div class="chat-header">
-            <div class="chat-avatar">AI</div>
+            <div class="chat-avatar" aria-hidden="true">AI</div>
             <div>
                 <h4>Portfolio Assistant</h4>
-                <p><span style="display:inline-block;width:8px;height:8px;background:#34d399;border-radius:50%;"></span> Online</p>
+                <p><span style="display:inline-block;width:8px;height:8px;background:#34d399;border-radius:50%;" aria-hidden="true"></span> Online</p>
+            </div>
+            <div class="chat-header-actions">
+                <button type="button" class="chat-details-btn" id="openLeadBtn">Share details</button>
             </div>
         </div>
-        <div class="chat-body" id="chatBody">
+        <div class="chat-body" id="chatBody" role="log" aria-live="polite" aria-relevant="additions text">
             <div class="chat-msg bot">Hello! I'm an AI assistant trained on Dhamotharan's resume. You can ask me anything about his skills, experience, or projects!</div>
         </div>
         <div class="chat-suggestions">
-            <div class="chat-suggestion" onclick="askBot('What is your tech stack?')">Tech Stack</div>
-            <div class="chat-suggestion" onclick="askBot('Tell me about Project 1')">Project 1</div>
-            <div class="chat-suggestion" onclick="askBot('How to contact you?')">Contact Info</div>
+            <div class="chat-suggestion" data-question="What is your tech stack?">Tech Stack</div>
+            <div class="chat-suggestion" data-question="Tell me about Project 1">Project 1</div>
+            <div class="chat-suggestion" data-question="How to contact you?">Contact Info</div>
+            <div class="chat-suggestion" data-question="Are you available for a project?">Hire Me</div>
         </div>
         <div class="chat-input-area">
-            <input type="text" class="chat-input" id="chatInput" placeholder="Type your question..." onkeypress="handleKeyPress(event)">
-            <button class="chat-send" onclick="sendChatMessage()">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+            <input type="text" class="chat-input" id="chatInput" placeholder="Type your question..." autocomplete="off" aria-label="Type your question" maxlength="500">
+            <button class="chat-send" id="chatSendBtn" type="button" aria-label="Send message">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
             </button>
         </div>
     </div>
@@ -857,13 +883,88 @@
             menuBtn.setAttribute('aria-expanded', isOpen);
         });
 
-        // --- Contact Form Dummy Handler ---
-        document.getElementById('contactForm').addEventListener('submit', function(e) {
+        // --- Shared visitor identity ---
+        const VISITOR_ID_KEY = 'dn_visitor_id';
+        function getVisitorId() {
+            try {
+                let id = localStorage.getItem(VISITOR_ID_KEY);
+                if (!id) {
+                    id = (window.crypto && crypto.randomUUID)
+                        ? crypto.randomUUID()
+                        : 'v-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+                    localStorage.setItem(VISITOR_ID_KEY, id);
+                }
+                return id;
+            } catch (err) {
+                return 'anonymous';
+            }
+        }
+
+        // --- Contact Form ---
+        document.getElementById('contactForm').addEventListener('submit', async function (e) {
             e.preventDefault();
-            const btn = this.querySelector('button');
-            const originalText = btn.innerText;
-            btn.innerText = 'Sending...'; btn.disabled = true;
-            setTimeout(() => { btn.innerText = 'Sent Successfully'; btn.style.background = '#10b981'; setTimeout(() => { btn.innerText = originalText; btn.style.background = ''; btn.disabled = false; this.reset(); }, 2000); }, 1500);
+            const form = this;
+            const btn = form.querySelector('button[type="submit"]');
+            const status = document.getElementById('contactStatus');
+            const fd = new FormData(form);
+            const name = String(fd.get('name') || '').trim();
+            const email = String(fd.get('email') || '').trim();
+            const message = String(fd.get('message') || '').trim();
+
+            const showStatus = (text, kind) => {
+                status.textContent = text;
+                status.className = 'form-status' + (kind ? ' ' + kind : '');
+            };
+
+            if (!name || !email || !message) {
+                showStatus('Please fill in your name, email and project details.', 'error');
+                return;
+            }
+
+            const originalText = btn.textContent;
+            btn.textContent = 'Sending...';
+            btn.disabled = true;
+            showStatus('', '');
+
+            try {
+                const res = await fetch('/api/lead', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        type: 'contact',
+                        name,
+                        email,
+                        message,
+                        page: location.pathname,
+                        visitorId: getVisitorId(),
+                        company: String(fd.get('company') || ''),
+                    }),
+                });
+                const data = await res.json().catch(() => ({}));
+
+                if (res.ok && data.ok) {
+                    showStatus('Thanks! Your inquiry has been sent. You will hear back within 24 hours.', 'success');
+                    form.reset();
+                    btn.textContent = 'Sent Successfully';
+                    btn.style.background = '#10b981';
+                    setTimeout(() => {
+                        btn.textContent = originalText;
+                        btn.style.background = '';
+                        btn.disabled = false;
+                    }, 2500);
+                    return;
+                }
+
+                const fallback = data.fallbackEmail || 'dhamotharan21072@gmail.com';
+                status.innerHTML = 'Could not send right now. Please email <a href="mailto:' +
+                    fallback + '">' + fallback + '</a> directly.';
+                status.className = 'form-status error';
+            } catch (err) {
+                showStatus('Network error. Please email dhamotharan21072@gmail.com directly.', 'error');
+            }
+
+            btn.textContent = originalText;
+            btn.disabled = false;
         });
 
         // --- Case Study Click to Expand (Mobile Fix) ---
@@ -918,38 +1019,81 @@
         const chatWindow = document.getElementById('chatWindow');
         const chatBody = document.getElementById('chatBody');
         const chatInput = document.getElementById('chatInput');
+        const chatSendBtn = document.getElementById('chatSendBtn');
+        const openLeadBtn = document.getElementById('openLeadBtn');
 
-        chatToggle.addEventListener('click', () => { chatWindow.classList.toggle('open'); });
+        const transcript = [];
+        const leadState = {
+            prompted: false,
+            formOpen: false,
+            captured: (() => {
+                try { return localStorage.getItem('dn_lead_captured') === '1'; } catch (err) { return false; }
+            })(),
+        };
+        let userMessageCount = 0;
 
-        function handleKeyPress(event) {
-            if (event.key === 'Enter') { sendChatMessage(); }
+        function scrollChat() { chatBody.scrollTop = chatBody.scrollHeight; }
+
+        function setChatOpen(open) {
+            chatWindow.classList.toggle('open', open);
+            chatToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open) setTimeout(() => chatInput.focus(), 180);
         }
 
-        function askBot(question) {
-            chatInput.value = question;
-            sendChatMessage();
+        chatToggle.addEventListener('click', () => setChatOpen(!chatWindow.classList.contains('open')));
+        chatToggle.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setChatOpen(!chatWindow.classList.contains('open')); }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && chatWindow.classList.contains('open')) setChatOpen(false);
+        });
+
+        document.querySelectorAll('.chat-suggestion').forEach((chip) => {
+            chip.addEventListener('click', () => askBot(chip.dataset.question || chip.textContent));
+        });
+
+        chatSendBtn.addEventListener('click', () => sendChatMessage());
+        chatInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); sendChatMessage(); }
+        });
+        openLeadBtn.addEventListener('click', () => showLeadForm(true));
+
+        function escapeHtml(value) {
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
-        function linkify(text) {
-            const urlRegex = /(https?:\/\/[^\s]+)/g;
-            return text.replace(urlRegex, url => `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`);
+        function linkify(escapedText) {
+            const urlRegex = /(https?:\/\/[^\s<]+)/g;
+            return escapedText.replace(urlRegex, (url) =>
+                '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>'
+            );
         }
 
         function appendMessage(sender, text) {
             const msgDiv = document.createElement('div');
             msgDiv.classList.add('chat-msg', sender);
-            msgDiv.innerHTML = linkify(text);
+            msgDiv.innerHTML = linkify(escapeHtml(text));
             chatBody.appendChild(msgDiv);
-            chatBody.scrollTop = chatBody.scrollHeight;
+            scrollChat();
+            transcript.push({ role: sender, text });
+            if (transcript.length > 30) transcript.shift();
+            return msgDiv;
         }
 
         function appendTyping() {
+            removeTyping();
             const div = document.createElement('div');
             div.classList.add('typing-indicator');
             div.id = 'typingIndicator';
+            div.setAttribute('aria-label', 'Assistant is typing');
             div.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
             chatBody.appendChild(div);
-            chatBody.scrollTop = chatBody.scrollHeight;
+            scrollChat();
         }
 
         function removeTyping() {
@@ -957,33 +1101,299 @@
             if (typing) typing.remove();
         }
 
+        function askBot(question) {
+            chatInput.value = question;
+            sendChatMessage();
+        }
+
         function sendChatMessage() {
             const text = chatInput.value.trim();
             if (!text) return;
             appendMessage('user', text);
             chatInput.value = '';
+            userMessageCount += 1;
             appendTyping();
             setTimeout(() => {
                 removeTyping();
-                const response = getBotResponse(text.toLowerCase());
-                appendMessage('bot', response);
-            }, 800 + Math.random() * 400);
+                appendMessage('bot', getBotResponse(text));
+                const wantsContact = has(text.toLowerCase(), [
+                    'hire', 'available', 'availability', 'freelance', 'consulting',
+                    'contact', 'email', 'reach', 'phone', 'call', 'opportunity',
+                ]);
+                maybeOfferLead(wantsContact);
+            }, 650 + Math.random() * 450);
         }
 
-        function getBotResponse(input) {
-            if (input.includes('hello') || input.includes('hi') || input.includes('hey')) return "Hello! I'm an AI assistant trained on Dhamotharan's resume. You can ask me anything about his skills, experience, or projects!";
-            if (input.includes('contact') || input.includes('email') || input.includes('reach')) return "You can reach Dhamotharan at dhamotharan21072@gmail.com. He is based in Chrompet, Chennai, India, and typically responds within 24 hours. You can also use the contact form on this site!";
-            if (input.includes('experience') || input.includes('work history') || input.includes('job')) return "Dhamotharan has 2+ years of experience. He currently works as a Software Developer at M7 Corporation (Sep 2024-Present) and previously worked at Lmark & Revobig Technology (Mar-Sep 2024).";
-            if (input.includes('tech') || input.includes('stack') || input.includes('technologies') || input.includes('skills')) return "His core stack includes Python, Django, FastAPI, and Flask for backend; React and TypeScript for frontend; and OpenAI, LangChain, RAG, and Computer Vision for AI. He also uses PostgreSQL, Redis, Docker, and AWS for cloud/devops.";
-            if (input.includes('project 1') || input.includes('hr') || input.includes('workforce') || input.includes('attendance')) return "Project 1 is the Enterprise HR & Workforce Platform. It's a multi-tenant HR system with AI-powered facial recognition attendance and GPS validation. Links: https://smartattendance.gccservices.in , https://privateworkforce.gccservices.in , https://hrms.m7corporation.com";
-            if (input.includes('project 2') || input.includes('thaagam') || input.includes('ngo') || input.includes('crowdfunding')) return "Project 2 is the Thaagam Social Impact Platform. An end-to-end NGO platform for donor engagement and crowdfunding with AI-powered media processing. Link: http://thaagam.org";
-            if (input.includes('project 3') || input.includes('civic') || input.includes('grievance') || input.includes('whatsapp')) return "Project 3 is the AI Civic Communication Platform. It's a multilingual WhatsApp-based AI assistant for municipal corporations featuring RAG-based knowledge retrieval. Links: https://karur.m7.digital , https://tambaramcorporation.m7corporation.com";
-            if (input.includes('project 4') || input.includes('vision') || input.includes('document') || input.includes('ocr')) return "Project 4 is the AI Vision & Document Intelligence Platform. It handles complaint validation, OCR, and attendance verification extracting structured data from scanned documents using GPT-4 Vision. Link: https://imageanalysis.gccservices.in";
-            if (input.includes('project 5') || input.includes('social') || input.includes('analytics') || input.includes('sentiment')) return "Project 5 is the Social Intelligence & X Analytics Platform. A real-time social media intelligence platform for complaint monitoring and sentiment analysis. Links: http://socialalert.gccservices.in , https://tambaramcorporation.m7corporation.com";
-            if (input.includes('project 6') || input.includes('commai') || input.includes('hospital') || input.includes('healthcare')) return "Project 6 is CommAI – Hospital Automation Platform. An AI communication platform integrating WhatsApp and LLMs for hospital appointment booking and automated reminders. Links: http://commai.m7corporation.com , http://connect.m7.digital";
-            if (input.includes('education') || input.includes('degree') || input.includes('university') || input.includes('college')) return "Dhamotharan is currently pursuing a B.Sc. in Computer Science (Distance Education) from Alagappa University (2025-Present). He also holds a B.A. LL.B from North East Frontier Technical University (2017-2021).";
-            return "I'm sorry, I don't have specific information on that. Try asking about his tech stack, work experience, specific projects (1 to 6), or contact details!";
+        // --- Lead capture inside the chat ---
+        function maybeOfferLead(force) {
+            if (leadState.captured || leadState.prompted || leadState.formOpen) return;
+            if (!force && userMessageCount < 2) return;
+            leadState.prompted = true;
+            appendMessage(
+                'bot',
+                "Before you go — would you like Dhamotharan to contact you directly? Share your name and an email or phone number below. It's optional, and you can keep asking questions."
+            );
+            buildLeadForm();
         }
+
+        function showLeadForm(force) {
+            if (leadState.captured && !force) {
+                appendMessage('bot', "You've already shared your details — thank you! Dhamotharan will be in touch. You can also email dhamotharan21072@gmail.com.");
+                return;
+            }
+            setChatOpen(true);
+            buildLeadForm();
+        }
+
+        function buildLeadForm() {
+            if (leadState.formOpen) {
+                const existing = document.getElementById('chatLeadCard');
+                if (existing) {
+                    existing.scrollIntoView({ block: 'nearest' });
+                    const firstInput = existing.querySelector('input[name="name"]');
+                    if (firstInput) firstInput.focus();
+                }
+                return;
+            }
+            leadState.formOpen = true;
+
+            // Replace an old success card if one is still on screen.
+            const stale = document.getElementById('chatLeadCard');
+            if (stale) stale.remove();
+
+            const wrap = document.createElement('div');
+            wrap.className = 'chat-msg bot chat-lead-msg';
+            wrap.id = 'chatLeadCard';
+
+            const intro = document.createElement('p');
+            intro.style.cssText = 'margin:0 0 .6rem;font-size:.78rem;color:var(--muted);';
+            intro.textContent = 'Your details go straight to Dhamotharan and are only used to reply to your enquiry. Usually a reply within 24 hours.';
+            wrap.appendChild(intro);
+
+            const form = document.createElement('form');
+            form.className = 'chat-lead-form';
+            form.id = 'chatLeadForm';
+            form.noValidate = true;
+
+            const row1 = document.createElement('div');
+            row1.className = 'row';
+            const nameInput = document.createElement('input');
+            nameInput.type = 'text'; nameInput.name = 'name'; nameInput.placeholder = 'Your name *';
+            nameInput.required = true; nameInput.autocomplete = 'name'; nameInput.maxLength = 120;
+            const emailInput = document.createElement('input');
+            emailInput.type = 'email'; emailInput.name = 'email'; emailInput.placeholder = 'Email';
+            emailInput.autocomplete = 'email'; emailInput.maxLength = 200;
+            row1.append(nameInput, emailInput);
+
+            const row2 = document.createElement('div');
+            row2.className = 'row';
+            const phoneInput = document.createElement('input');
+            phoneInput.type = 'tel'; phoneInput.name = 'phone'; phoneInput.placeholder = 'Phone (optional)';
+            phoneInput.autocomplete = 'tel'; phoneInput.maxLength = 40;
+            row2.appendChild(phoneInput);
+
+            const messageInput = document.createElement('textarea');
+            messageInput.name = 'message';
+            messageInput.placeholder = 'What would you like to discuss? (optional)';
+            messageInput.maxLength = 2000;
+            messageInput.rows = 2;
+
+            const honeypot = document.createElement('input');
+            honeypot.type = 'text'; honeypot.name = 'company'; honeypot.tabIndex = -1;
+            honeypot.autocomplete = 'off'; honeypot.setAttribute('aria-hidden', 'true');
+            honeypot.style.cssText = 'position:absolute;left:-9999px;width:1px;height:1px;opacity:0;';
+
+            const status = document.createElement('p');
+            status.className = 'chat-lead-status';
+            status.setAttribute('role', 'status');
+            status.setAttribute('aria-live', 'polite');
+
+            const submit = document.createElement('button');
+            submit.type = 'submit';
+            submit.textContent = 'Send to Dhamotharan';
+
+            form.append(row1, row2, messageInput, honeypot, submit, status);
+            wrap.appendChild(form);
+            chatBody.appendChild(wrap);
+            scrollChat();
+            nameInput.focus();
+
+            const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+            const PHONE_RE = /^[+]?[\d\s().-]{7,20}$/;
+
+            form.addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const nameVal = nameInput.value.trim();
+                const emailVal = emailInput.value.trim();
+                const phoneVal = phoneInput.value.trim();
+                status.classList.remove('success');
+
+                if (!nameVal) { status.textContent = 'Please enter your name.'; nameInput.focus(); return; }
+                if (!emailVal && !phoneVal) {
+                    status.textContent = 'Please add an email address or phone number so Dhamotharan can reply.';
+                    (emailInput.value ? phoneInput : emailInput).focus();
+                    return;
+                }
+                if (emailVal && !EMAIL_RE.test(emailVal)) { status.textContent = 'That email address looks invalid.'; emailInput.focus(); return; }
+                if (phoneVal && !PHONE_RE.test(phoneVal)) { status.textContent = 'That phone number looks invalid.'; phoneInput.focus(); return; }
+
+                submit.disabled = true;
+                submit.textContent = 'Sending...';
+                status.textContent = '';
+
+                try {
+                    const res = await fetch('/api/lead', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            type: 'chat',
+                            name: nameVal,
+                            email: emailVal,
+                            phone: phoneVal,
+                            message: messageInput.value.trim(),
+                            transcript: transcript.slice(-20),
+                            page: location.pathname,
+                            visitorId: getVisitorId(),
+                            company: honeypot.value,
+                        }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+
+                    if (res.ok && data.ok) {
+                        leadState.captured = true;
+                        leadState.formOpen = false;
+                        try { localStorage.setItem('dn_lead_captured', '1'); } catch (err) {}
+                        wrap.innerHTML = '';
+                        const ok = document.createElement('p');
+                        ok.className = 'chat-lead-status success';
+                        ok.style.fontSize = '.85rem';
+                        ok.textContent = 'Thanks, ' + nameVal + '! Your details have been sent. Dhamotharan will get back to you within 24 hours.';
+                        wrap.appendChild(ok);
+                        scrollChat();
+                        return;
+                    }
+
+                    const fallback = data.fallbackEmail || 'dhamotharan21072@gmail.com';
+                    status.innerHTML = 'Could not send right now. Please email <a href="mailto:' + fallback + '">' + fallback + '</a>.';
+                    submit.disabled = false;
+                    submit.textContent = 'Try again';
+                } catch (err) {
+                    status.textContent = 'Network error. Please email dhamotharan21072@gmail.com directly.';
+                    submit.disabled = false;
+                    submit.textContent = 'Try again';
+                }
+            });
+        }
+
+        function has(input, terms) {
+            return terms.some((term) => {
+                if (term.includes(' ')) return input.includes(term);
+                return new RegExp('\\b' + term + '\\b').test(input);
+            });
+        }
+
+        function getBotResponse(rawInput) {
+            const input = String(rawInput).toLowerCase().replace(/\s+/g, ' ').trim();
+
+            if (has(input, ['hi', 'hello', 'hey', 'hai', 'good morning', 'good afternoon', 'good evening'])) {
+                return "Hello! I'm an AI assistant trained on Dhamotharan's resume. Ask me about his skills, experience, projects (1 to 6), education or availability.";
+            }
+            if (has(input, ['who are you', 'about you', 'about him', 'your name', 'who is dhamotharan', 'introduce'])) {
+                return "Dhamotharan N is a Python, Django and AI Developer based in Chennai, India, with 2+ years of experience. He builds scalable backend systems, RAG pipelines, WhatsApp automation platforms, and GovTech software.";
+            }
+            if (has(input, ['contact', 'email', 'reach', 'phone', 'call', 'whatsapp number'])) {
+                return "You can reach Dhamotharan at dhamotharan21072@gmail.com. He is based in Chrompet, Chennai, India, and usually replies within 24 hours. You can also share your details in this chat and he will contact you.";
+            }
+            if (has(input, ['hire', 'available', 'availability', 'freelance', 'consulting', 'consultancy', 'opportunity', 'work with', 'project work'])) {
+                return "Dhamotharan is available for enterprise consulting, GovTech projects, and AI/backend development. Share your name and an email or phone number here, or email dhamotharan21072@gmail.com, and he will respond within 24 hours.";
+            }
+            if (has(input, ['resume', 'cv', 'download'])) {
+                return "You can download his resume here: https://dhamotharan.in/Dhamotharan-resume.pdf";
+            }
+            if (has(input, ['experience', 'work history', 'job', 'company', 'companies', 'career'])) {
+                return "Dhamotharan has 2+ years of experience. He is currently a Software Developer at M7 Corporation (Sep 2024 - Present) and previously worked at Lmark & Revobig Technology (Mar - Sep 2024).";
+            }
+            if (has(input, ['tech', 'stack', 'technologies', 'technology', 'skills', 'framework', 'frameworks'])) {
+                return "His core stack includes Python, Django, FastAPI and Flask for backend; React and TypeScript for frontend; and OpenAI, LangChain, RAG and Computer Vision for AI. He also works with PostgreSQL, Redis, Docker and AWS.";
+            }
+            if (has(input, ['project 1', 'hr', 'workforce', 'attendance', 'multi-tenant'])) {
+                return "Project 1 is the Enterprise HR & Workforce Platform: a multi-tenant HR system with AI-powered facial recognition attendance and GPS validation. Links: https://smartattendance.gccservices.in , https://privateworkforce.gccservices.in , https://hrms.m7corporation.com";
+            }
+            if (has(input, ['project 2', 'thaagam', 'ngo', 'crowdfunding', 'donor'])) {
+                return "Project 2 is the Thaagam Social Impact Platform: an end-to-end NGO platform for donor engagement and crowdfunding with AI-powered media processing. Link: http://thaagam.org";
+            }
+            if (has(input, ['project 3', 'civic', 'grievance', 'municipal'])) {
+                return "Project 3 is the AI Civic Communication Platform: a multilingual WhatsApp-based AI assistant for municipal corporations with RAG-based knowledge retrieval. Links: https://karur.m7.digital , https://tambaramcorporation.m7corporation.com";
+            }
+            if (has(input, ['project 4', 'vision', 'document', 'ocr', 'image analysis'])) {
+                return "Project 4 is the AI Vision & Document Intelligence Platform: complaint validation, OCR and attendance verification that extracts structured data from scanned documents using GPT-4 Vision. Link: https://imageanalysis.gccservices.in";
+            }
+            if (has(input, ['project 5', 'social', 'analytics', 'sentiment', 'x analytics'])) {
+                return "Project 5 is the Social Intelligence & X Analytics Platform: real-time social media monitoring with complaint detection and sentiment analysis. Links: http://socialalert.gccservices.in , https://tambaramcorporation.m7corporation.com";
+            }
+            if (has(input, ['project 6', 'commai', 'hospital', 'healthcare', 'appointment'])) {
+                return "Project 6 is CommAI - Hospital Automation Platform: an AI communication platform integrating WhatsApp and LLMs for appointment booking and automated reminders. Links: http://commai.m7corporation.com , http://connect.m7.digital";
+            }
+            if (has(input, ['education', 'degree', 'university', 'college', 'study', 'studied', 'qualification'])) {
+                return "Dhamotharan is pursuing a B.Sc. in Computer Science (Distance Education) from Alagappa University (2025 - Present). He also holds a B.A. LL.B from North East Frontier Technical University (2017 - 2021).";
+            }
+            if (has(input, ['location', 'where', 'based', 'chennai', 'city'])) {
+                return "Dhamotharan is based in Chrompet, Chennai, Tamil Nadu, India. He works with teams remotely and is open to enterprise and government projects.";
+            }
+            if (has(input, ['thank', 'thanks', 'bye', 'goodbye'])) {
+                return "You're welcome! If you'd like Dhamotharan to reach out, share your name and email or phone number here. You can also email dhamotharan21072@gmail.com.";
+            }
+            return "I'm not sure about that one. Try asking about his tech stack, work experience, education, availability, or a specific project (1 to 6). You can also share your details and Dhamotharan will reply personally.";
+        }
+
+        // --- Visitor tracking (first-time unique visitors, identified by IP server-side) ---
+        (function trackVisit() {
+            try {
+                if (localStorage.getItem('dn_notrack') === '1') return;
+            } catch (err) {}
+
+            // Visit the site once with ?notrack=1 to stop tracking this browser.
+            try {
+                if (new URLSearchParams(location.search).has('notrack')) {
+                    localStorage.setItem('dn_notrack', '1');
+                    return;
+                }
+            } catch (err) {}
+
+            try {
+                if (sessionStorage.getItem('dn_visit_tracked') === '1') return;
+            } catch (err) {}
+
+            let payload;
+            try {
+                payload = {
+                    visitorId: getVisitorId(),
+                    page: location.pathname + location.search,
+                    referrer: document.referrer || '',
+                    screen: (window.screen ? screen.width + 'x' + screen.height : ''),
+                    language: navigator.language || '',
+                    timezone: (() => {
+                        try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (err) { return ''; }
+                    })(),
+                };
+            } catch (err) {
+                return;
+            }
+
+            fetch('/api/track', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                keepalive: true,
+            })
+                .then((res) => (res.ok ? res.json() : null))
+                .then((data) => {
+                    if (data && data.ok) {
+                        try { sessionStorage.setItem('dn_visit_tracked', '1'); } catch (err) {}
+                    }
+                })
+                .catch(() => {});
+        })();
     </script>
 </body>
 </html>

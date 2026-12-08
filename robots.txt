@@ -4,5 +4,6 @@ Allow: /
 Disallow: /admin/
 Disallow: /login/
 Disallow: /private/
+Disallow: /api/
 
 Sitemap: https://dhamotharan.in/sitemap.xml
