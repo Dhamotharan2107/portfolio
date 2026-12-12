@@ -57,6 +57,7 @@ Add these to **Production** (and **Preview** if you use preview deployments):
 | `WA_API_URL` | no | `https://wagate.opendrap.website/v1` | WaGate base URL (includes `/v1`). |
 | `WA_API_TOKEN` | no | `wg_live_...` | WaGate API token. |
 | `WA_DEVICE_ID` | no | `dev_14211` | WaGate device that sends the confirmation. |
+| `TURNSTILE_SECRET_KEY` | yes (recommended) | `0x4AAAAAAA...` | Cloudflare Turnstile secret key. Without it, CAPTCHA checks are skipped. |
 
 WhatsApp confirmations are optional: when all three `WA_*` variables are set, every contact form submission that includes a phone number also sends the `portfolio_contact_confirmation` template with `{ name }` to that visitor. Failures are logged and never block the email.
 
@@ -83,6 +84,41 @@ A KV namespace is what makes "unique visitor" detection reliable across requests
 > binding = "VISITORS"
 > id = "<your-kv-namespace-id>"
 > ```
+
+### 2c. Turnstile CAPTCHA + rate limits (recommended)
+
+Both lead endpoints (contact form and chat lead form) are protected by
+[Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/), a free
+CAPTCHA that usually verifies visitors without any puzzle.
+
+1. In the Cloudflare dashboard open **Turnstile → Add widget**.
+2. Add `dhamotharan.in` (and `localhost` if you want to test locally).
+3. Copy the **Site Key** and paste it into `index.html`:
+
+   ```js
+   const TURNSTILE_SITE_KEY = '0x4AAAAAAA...';
+   ```
+
+4. Copy the **Secret Key** into the Pages project as `TURNSTILE_SECRET_KEY`
+   (Production and Preview), and into `.dev.vars` for local development.
+
+The frontend only loads the Turnstile script when a site key is set, so the
+form still works (without CAPTCHA) in local setups that have no keys. The
+server skips verification only when `TURNSTILE_SECRET_KEY` is missing — set
+both keys together in production.
+
+**Rate limits** (stored in the `VISITORS` KV namespace, per hashed IP):
+
+| Window | Max submissions |
+| --- | --- |
+| 10 minutes | 5 |
+| 1 hour | 12 |
+| 24 hours | 30 |
+
+A global ceiling of **100 submissions per hour** across all IPs also applies.
+Blocked requests receive `429 Too Many Requests` with a `Retry-After` header,
+and the form shows the returned message. Counters are approximate because KV
+is eventually consistent; Turnstile remains the primary spam defence.
 
 ---
 
@@ -157,4 +193,5 @@ The KV store only keeps a **hash** of the IP, not the raw address; the raw IP ap
 | Repeated visitor emails | KV binding missing, or the visitor is behind a changing IP (mobile networks commonly rotate IPs). |
 | `503 email_not_configured` | Add `BREVO_API_KEY` or `RESEND_API_KEY` and redeploy. If WhatsApp is configured, the form still works via the fallback. |
 | `502 delivery_failed` | Provider rejected the send — usually an unverified sender/domain. Check the function logs. |
-| `429 rate_limited` | More than 6 leads from one IP in an hour. |
+| `429 rate_limited` | Hit the per-IP or global lead limit (5 / 10 min, 12 / hour, 30 / day, or 100 / hour globally). |
+| `captcha_required` / `captcha_failed` | The Turnstile widget was not completed, expired, or the secret key is wrong. Check `TURNSTILE_SITE_KEY` in `index.html` matches `TURNSTILE_SECRET_KEY` in Pages. |

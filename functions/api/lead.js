@@ -15,9 +15,10 @@ import {
     isValidPhone,
 } from '../_lib/email.js';
 import { sendWhatsApp, whatsappConfigured } from '../_lib/whatsapp.js';
+import { verifyTurnstile } from '../_lib/turnstile.js';
+import { checkLeadRateLimit } from '../_lib/ratelimit.js';
 
 const FALLBACK_EMAIL = 'dhamotharan21072@gmail.com';
-const MAX_PER_HOUR = 6;
 const WA_TEMPLATE = 'portfolio_contact_confirmation';
 
 function renderTranscript(transcript) {
@@ -82,22 +83,32 @@ export async function onRequestPost({ request, env }) {
     const info = getClientInfo(request);
     const ipHash = await sha256Hex(info.ip);
 
-    // Light-touch abuse protection, only when KV is available.
-    if (env.VISITORS) {
-        const bucket = Math.floor(Date.now() / (60 * 60 * 1000));
-        const rateKey = `lead-rate:${ipHash}:${bucket}`;
-        try {
-            const current = Number(await env.VISITORS.get(rateKey)) || 0;
-            if (current >= MAX_PER_HOUR) {
-                return json(
-                    { ok: false, error: 'rate_limited', message: 'Too many submissions. Please try again later.' },
-                    429
-                );
-            }
-            await env.VISITORS.put(rateKey, String(current + 1), { expirationTtl: 3600 });
-        } catch (err) {
-            console.error('lead rate limit failed', err);
-        }
+    // CAPTCHA first: it is the main defence and keeps junk away from KV.
+    const captcha = await verifyTurnstile(env, body.turnstileToken, info.ip);
+    if (!captcha.ok) {
+        console.warn('lead captcha failed', captcha.error);
+        return json(
+            {
+                ok: false,
+                error: captcha.error === 'missing_token' ? 'captcha_required' : 'captcha_failed',
+                message: 'Please complete the verification challenge and try again.',
+            },
+            400
+        );
+    }
+
+    // Per-IP and global limits, only when KV is available.
+    const limit = await checkLeadRateLimit(env, ipHash);
+    if (!limit.allowed) {
+        return json(
+            {
+                ok: false,
+                error: 'rate_limited',
+                message: 'Too many submissions. Please try again later.',
+            },
+            429,
+            { 'Retry-After': String(limit.retryAfter) }
+        );
     }
 
     const location = formatLocation(info);

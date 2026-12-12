@@ -377,6 +377,10 @@
         .form-input, .form-textarea { background: var(--surface); border: 1px solid var(--border-hard); border-radius: 6px; padding: 1rem; color: var(--heading); font-family: var(--font-body); font-size: 1rem; transition: border-color 0.3s, box-shadow 0.3s; outline: none; }
         .form-input:focus, .form-textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(65, 105, 161, 0.2); }
         .form-textarea { min-height: 150px; resize: vertical; }
+        .turnstile-group { gap: 0.75rem; }
+        .turnstile-wrap { display: flex; justify-content: center; min-height: 65px; }
+        .turnstile-group[hidden], .turnstile-wrap[hidden], .chat-turnstile[hidden] { display: none; }
+        .chat-turnstile { display: flex; justify-content: center; margin: 0.15rem 0; }
 
         /* --- Footer --- */
         .footer { border-top: 1px solid var(--border-hard); padding: 4rem 0; }
@@ -837,6 +841,10 @@
                     <div class="form-group"><label class="form-label" for="contactPhone">WhatsApp Number</label><input type="tel" id="contactPhone" name="phone" class="form-input" autocomplete="tel" inputmode="tel" placeholder="+91 98765 43210" required></div>
                     <div class="form-group"><label class="form-label" for="contactMessage">Project Details</label><textarea id="contactMessage" name="message" class="form-textarea" required></textarea></div>
                     <input type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;">
+                    <div class="form-group turnstile-group" id="contactTurnstileWrap" hidden>
+                        <span class="form-label">Verification</span>
+                        <div class="turnstile-wrap"><div id="contactTurnstile"></div></div>
+                    </div>
                     <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Send Inquiry</button>
                     <p class="form-status" id="contactStatus" role="status" aria-live="polite"></p>
                 </form>
@@ -894,6 +902,66 @@
     </div>
 
     <script>
+        // --- Cloudflare Turnstile (CAPTCHA) ---
+        // Create a Turnstile widget in the Cloudflare dashboard, paste its
+        // public site key below, and set TURNSTILE_SECRET_KEY in Pages.
+        // Leave this empty to run without a widget locally.
+        const TURNSTILE_SITE_KEY = '0x4AAAAAAGsFyOH-F6xq9Pby';
+        const turnstileState = { loading: false, queue: [], contactWidget: null };
+
+        function withTurnstile(callback) {
+            if (!TURNSTILE_SITE_KEY) return;
+            if (window.turnstile) { callback(); return; }
+            turnstileState.queue.push(callback);
+            if (turnstileState.loading) return;
+            turnstileState.loading = true;
+            window.onTurnstileApi = function () {
+                const queue = turnstileState.queue.splice(0);
+                queue.forEach((fn) => { try { fn(); } catch (err) { console.error(err); } });
+            };
+            const script = document.createElement('script');
+            script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileApi';
+            script.async = true;
+            script.defer = true;
+            script.onerror = function () {
+                const status = document.getElementById('contactStatus');
+                if (status) {
+                    status.textContent = 'Verification could not load. Please email dhamotharan21072@gmail.com directly.';
+                    status.className = 'form-status error';
+                }
+            };
+            document.head.appendChild(script);
+        }
+
+        function getTurnstileToken(widgetId) {
+            if (!TURNSTILE_SITE_KEY || !window.turnstile || widgetId === null) return '';
+            try {
+                return window.turnstile.getResponse(widgetId) || '';
+            } catch (err) {
+                return '';
+            }
+        }
+
+        function resetTurnstile(widgetId) {
+            if (!window.turnstile || widgetId === null) return;
+            try { window.turnstile.reset(widgetId); } catch (err) {}
+        }
+
+        function renderContactTurnstile() {
+            const mount = document.getElementById('contactTurnstile');
+            const wrap = document.getElementById('contactTurnstileWrap');
+            if (!mount || !wrap) return;
+            wrap.hidden = false;
+            if (turnstileState.contactWidget !== null) return;
+            turnstileState.contactWidget = window.turnstile.render(mount, {
+                sitekey: TURNSTILE_SITE_KEY,
+                theme: 'light',
+                size: 'flexible',
+            });
+        }
+
+        withTurnstile(renderContactTurnstile);
+
         // --- Resume Download (real PDF) ---
         document.querySelectorAll('.btn-resume').forEach(btn => {
             if (!btn.href || btn.getAttribute('href') === '#') {
@@ -1029,6 +1097,12 @@
                 return;
             }
 
+            const token = getTurnstileToken(turnstileState.contactWidget);
+            if (TURNSTILE_SITE_KEY && !token) {
+                showStatus('Please complete the verification checkbox before sending.', 'error');
+                return;
+            }
+
             const originalText = btn.textContent;
             btn.textContent = 'Sending...';
             btn.disabled = true;
@@ -1047,6 +1121,7 @@
                         page: location.pathname,
                         visitorId: getVisitorId(),
                         company: String(fd.get('company') || ''),
+                        turnstileToken: token,
                     }),
                 });
                 const data = await res.json().catch(() => ({}));
@@ -1059,6 +1134,7 @@
                         'success'
                     );
                     form.reset();
+                    resetTurnstile(turnstileState.contactWidget);
                     btn.textContent = 'Sent Successfully';
                     btn.style.background = '#10b981';
                     setTimeout(() => {
@@ -1069,11 +1145,17 @@
                     return;
                 }
 
+                resetTurnstile(turnstileState.contactWidget);
                 const fallback = data.fallbackEmail || 'dhamotharan21072@gmail.com';
-                status.innerHTML = 'Could not send right now. Please email <a href="mailto:' +
-                    fallback + '">' + fallback + '</a> directly.';
-                status.className = 'form-status error';
+                if (data.message) {
+                    showStatus(data.message, 'error');
+                } else {
+                    status.innerHTML = 'Could not send right now. Please email <a href="mailto:' +
+                        fallback + '">' + fallback + '</a> directly.';
+                    status.className = 'form-status error';
+                }
             } catch (err) {
+                resetTurnstile(turnstileState.contactWidget);
                 showStatus('Network error. Please email dhamotharan21072@gmail.com directly.', 'error');
             }
 
@@ -1334,11 +1416,28 @@
             submit.type = 'submit';
             submit.textContent = 'Send to Dhamotharan';
 
-            form.append(row1, row2, messageInput, honeypot, submit, status);
+            const turnstileBox = document.createElement('div');
+            turnstileBox.className = 'chat-turnstile';
+            turnstileBox.hidden = true;
+
+            form.append(row1, row2, messageInput, honeypot, turnstileBox, submit, status);
             wrap.appendChild(form);
             chatBody.appendChild(wrap);
             scrollChat();
             nameInput.focus();
+
+            let chatWidget = null;
+            if (TURNSTILE_SITE_KEY) {
+                withTurnstile(() => {
+                    turnstileBox.hidden = false;
+                    chatWidget = window.turnstile.render(turnstileBox, {
+                        sitekey: TURNSTILE_SITE_KEY,
+                        theme: 'light',
+                        size: 'compact',
+                    });
+                    scrollChat();
+                });
+            }
 
             const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
             const PHONE_RE = /^[+]?[\d\s().-]{7,20}$/;
@@ -1359,6 +1458,12 @@
                 if (emailVal && !EMAIL_RE.test(emailVal)) { status.textContent = 'That email address looks invalid.'; emailInput.focus(); return; }
                 if (phoneVal && !PHONE_RE.test(phoneVal)) { status.textContent = 'That phone number looks invalid.'; phoneInput.focus(); return; }
 
+                const token = getTurnstileToken(chatWidget);
+                if (TURNSTILE_SITE_KEY && !token) {
+                    status.textContent = 'Please complete the verification challenge before sending.';
+                    return;
+                }
+
                 submit.disabled = true;
                 submit.textContent = 'Sending...';
                 status.textContent = '';
@@ -1377,6 +1482,7 @@
                             page: location.pathname,
                             visitorId: getVisitorId(),
                             company: honeypot.value,
+                            turnstileToken: token,
                         }),
                     });
                     const data = await res.json().catch(() => ({}));
@@ -1384,6 +1490,7 @@
                     if (res.ok && data.ok) {
                         leadState.captured = true;
                         leadState.formOpen = false;
+                        resetTurnstile(chatWidget);
                         try { localStorage.setItem('dn_lead_captured', '1'); } catch (err) {}
                         wrap.innerHTML = '';
                         const ok = document.createElement('p');
@@ -1395,11 +1502,17 @@
                         return;
                     }
 
+                    resetTurnstile(chatWidget);
                     const fallback = data.fallbackEmail || 'dhamotharan21072@gmail.com';
-                    status.innerHTML = 'Could not send right now. Please email <a href="mailto:' + fallback + '">' + fallback + '</a>.';
+                    if (data.message) {
+                        status.textContent = data.message;
+                    } else {
+                        status.innerHTML = 'Could not send right now. Please email <a href="mailto:' + fallback + '">' + fallback + '</a>.';
+                    }
                     submit.disabled = false;
                     submit.textContent = 'Try again';
                 } catch (err) {
+                    resetTurnstile(chatWidget);
                     status.textContent = 'Network error. Please email dhamotharan21072@gmail.com directly.';
                     submit.disabled = false;
                     submit.textContent = 'Try again';

@@ -15,6 +15,10 @@ NOTIFY_EMAIL=contact@dhamotharan.in
 # Optional: comma-separated IPs that never trigger visitor emails:
 IGNORE_IPS=
 
+# Cloudflare Turnstile (CAPTCHA). Create a widget in the Cloudflare dashboard.
+# The matching public site key goes in index.html (TURNSTILE_SITE_KEY).
+TURNSTILE_SECRET_KEY=
+
 # WhatsApp confirmation via WaGate (template: portfolio_contact_confirmation):
 WA_API_URL=https://wagate.opendrap.website/v1
 WA_API_TOKEN=
