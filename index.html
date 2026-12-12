@@ -230,7 +230,7 @@
         .hero-spotlight { position: absolute; width: 600px; height: 600px; background: radial-gradient(circle, rgba(65, 105, 161, 0.15), transparent 70%); border-radius: 50%; pointer-events: none; transform: translate(-50%, -50%); z-index: -1; opacity: 0; transition: opacity 0.5s ease; }
         .hero-badge { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.9rem; border: 1px solid var(--border-hard); border-radius: 50px; font-size: 0.8rem; color: var(--muted); margin-bottom: 2rem; background: var(--surface); font-family: var(--font-mono); opacity: 0; animation: slideUp 1s var(--ease-smooth) 0.2s forwards; }
         .hero-badge span { color: #16A34A; font-size: 0.6rem; animation: blink 2s infinite; }
-        .hero h1 { margin-bottom: 2rem; color: var(--heading); opacity: 0; background: linear-gradient(90deg, #252B33, #4169A1, #252B33); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: slideUp 1.2s var(--ease-smooth) 0.4s forwards, gradientMove 8s linear infinite; }
+        .hero h1 { font-size: clamp(2rem, 4.2vw, 3.25rem); margin-bottom: 2rem; color: var(--heading); opacity: 0; background: linear-gradient(90deg, #252B33, #4169A1, #252B33); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: slideUp 1.2s var(--ease-smooth) 0.4s forwards, gradientMove 8s linear infinite; }
         .hero-sub { font-size: 1.2rem; max-width: 550px; margin-bottom: 3rem; line-height: 1.8; color: var(--muted); opacity: 0; animation: slideUp 1.2s var(--ease-smooth) 0.6s forwards; }
         .hero-actions { display: flex; gap: 1rem; margin-bottom: 5rem; opacity: 0; animation: slideUp 1.2s var(--ease-smooth) 0.8s forwards; flex-wrap: wrap; }
         .btn { padding: 0.9rem 2rem; border-radius: 6px; font-size: 0.9rem; font-weight: 600; cursor: pointer; border: none; transition: all 0.4s var(--ease-smooth); display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--font-body); position: relative; overflow: hidden; transform: translateZ(0); }
@@ -529,7 +529,7 @@
             .container, .nav-inner { padding: 0 1.15rem; }
             section { padding: 4rem 0; }
             .hero { padding-top: 6rem; min-height: auto; }
-            .hero h1 { font-size: 2.35rem; }
+            .hero h1 { font-size: 1.9rem; }
             .hero-sub { font-size: 0.98rem; }
             .hero-code { padding: 0.9rem 1rem; font-size: 0.72rem; }
             .code-line { gap: 0.6rem; }
@@ -553,7 +553,7 @@
             .chat-suggestion { font-size: 0.7rem; padding: 0.3rem 0.7rem; }
         }
         @media (max-width: 480px) and (prefers-reduced-motion: reduce) {
-            .hero h1 { font-size: 2.1rem; }
+            .hero h1 { font-size: 1.8rem; }
             .hero-sub { font-size: 0.92rem; }
             .hero-code { padding: 0.8rem; font-size: 0.7rem; }
             .case-title { font-size: 1rem; }
@@ -592,7 +592,7 @@
         <div class="hero-spotlight" id="heroSpotlight" aria-hidden="true"></div>
         <div class="container hero-content">
             <div class="hero-badge" aria-label="Availability status"><span aria-hidden="true">●</span> Available for AI &amp; Backend Projects</div>
-            <h1>Dhamotharan N &mdash; Python, Django &amp; AI Developer</h1>
+            <h1>Dhamotharan N - Python - AI Engineer</h1>
             <p class="hero-sub">Software Engineer based in Chennai, India, with 2+ years of experience building AI-powered applications and enterprise software. I specialise in scalable backend systems with Python and Django, Generative AI and RAG pipelines, WhatsApp automation, and end-to-end GovTech product development.</p>
             <div class="hero-actions">
                 <a href="#projects" class="btn btn-primary">View Case Studies <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg></a>
