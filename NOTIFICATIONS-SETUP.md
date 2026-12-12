@@ -12,6 +12,7 @@ Source files:
 - `functions/api/track.js`
 - `functions/api/lead.js`
 - `functions/_lib/email.js` (shared helpers — the leading `_` keeps it out of routing)
+- `functions/_lib/whatsapp.js` (WaGate confirmation sender)
 
 The browser also stores a visitor id in `localStorage` and the chat transcript in memory, so the lead email includes context without any database.
 
@@ -53,6 +54,11 @@ Add these to **Production** (and **Preview** if you use preview deployments):
 | `FROM_NAME` | no | `Dhamotharan Portfolio` | Sender display name (Brevo) |
 | `NOTIFY_EMAIL` | no | `contact@dhamotharan.in` | Where notifications are sent. Defaults to `contact@dhamotharan.in`. |
 | `IGNORE_IPS` | no | `49.207.x.x,103.21.x.x` | Comma-separated IPs that never trigger visitor emails (use for your own home/office IP). |
+| `WA_API_URL` | no | `https://wagate.opendrap.website/v1` | WaGate base URL (includes `/v1`). |
+| `WA_API_TOKEN` | no | `wg_live_...` | WaGate API token. |
+| `WA_DEVICE_ID` | no | `dev_14211` | WaGate device that sends the confirmation. |
+
+WhatsApp confirmations are optional: when all three `WA_*` variables are set, every contact form submission that includes a phone number also sends the `portfolio_contact_confirmation` template with `{ name }` to that visitor. Failures are logged and never block the email.
 
 ### 2b. KV namespace (recommended)
 
@@ -97,7 +103,7 @@ No build command is needed; `index.html` stays the static output.
 1. Open `https://dhamotharan.in/` in a private window with a different network (mobile data works well) — you should get one "New unique visitor" email.
 2. Reload: no second email (same IP, inside the 90-day window).
 3. Open the chat, ask two questions, fill the lead form → "New chat lead" email.
-4. Submit the contact form → "New enquiry" email.
+4. Submit the contact form → "New enquiry" email, plus a WhatsApp confirmation on the number you entered (if the `WA_*` variables are set).
 
 ### Stop your own visits from notifying you
 

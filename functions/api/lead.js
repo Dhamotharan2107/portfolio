@@ -14,9 +14,11 @@ import {
     isValidEmail,
     isValidPhone,
 } from '../_lib/email.js';
+import { sendWhatsApp, whatsappConfigured } from '../_lib/whatsapp.js';
 
 const FALLBACK_EMAIL = 'dhamotharan21072@gmail.com';
 const MAX_PER_HOUR = 6;
+const WA_TEMPLATE = 'portfolio_contact_confirmation';
 
 function renderTranscript(transcript) {
     if (!Array.isArray(transcript) || transcript.length === 0) return '';
@@ -56,6 +58,7 @@ export async function onRequestPost({ request, env }) {
     const message = clean(body.message, 4000);
     const page = clean(body.page, 200) || '/';
     const visitorId = clean(body.visitorId, 80);
+    const submissionId = crypto.randomUUID();
 
     if (!name) {
         return json({ ok: false, error: 'name_required', message: 'Please enter your name.' }, 400);
@@ -159,7 +162,21 @@ export async function onRequestPost({ request, env }) {
         );
     }
 
-    return json({ ok: true });
+    // Best-effort WhatsApp confirmation to the visitor. A failure here must never
+    // block the enquiry itself, which has already reached the owner by email.
+    let whatsappSent = false;
+    if (phone && whatsappConfigured(env)) {
+        const wa = await sendWhatsApp(env, {
+            to: phone,
+            template: WA_TEMPLATE,
+            variables: { name },
+            idempotencyKey: `portfolio-${submissionId}`,
+        });
+        whatsappSent = wa.sent;
+        if (!wa.sent) console.error('lead whatsapp failed', wa.error);
+    }
+
+    return json({ ok: true, whatsappSent });
 }
 
 export async function onRequestGet() {

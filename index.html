@@ -796,6 +796,7 @@
                 <form class="contact-form reveal-right" id="contactForm" novalidate>
                     <div class="form-group"><label class="form-label" for="contactName">Name</label><input type="text" id="contactName" name="name" class="form-input" autocomplete="name" required></div>
                     <div class="form-group"><label class="form-label" for="contactEmail">Email</label><input type="email" id="contactEmail" name="email" class="form-input" autocomplete="email" required></div>
+                    <div class="form-group"><label class="form-label" for="contactPhone">WhatsApp Number</label><input type="tel" id="contactPhone" name="phone" class="form-input" autocomplete="tel" inputmode="tel" placeholder="+91 98765 43210" required></div>
                     <div class="form-group"><label class="form-label" for="contactMessage">Project Details</label><textarea id="contactMessage" name="message" class="form-textarea" required></textarea></div>
                     <input type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;">
                     <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Send Inquiry</button>
@@ -949,15 +950,21 @@
             const fd = new FormData(form);
             const name = String(fd.get('name') || '').trim();
             const email = String(fd.get('email') || '').trim();
+            const phone = String(fd.get('phone') || '').trim();
             const message = String(fd.get('message') || '').trim();
+            const PHONE_RE = /^[+]?[\d\s().-]{7,20}$/;
 
             const showStatus = (text, kind) => {
                 status.textContent = text;
                 status.className = 'form-status' + (kind ? ' ' + kind : '');
             };
 
-            if (!name || !email || !message) {
-                showStatus('Please fill in your name, email and project details.', 'error');
+            if (!name || !email || !phone || !message) {
+                showStatus('Please fill in your name, email, WhatsApp number and project details.', 'error');
+                return;
+            }
+            if (!PHONE_RE.test(phone)) {
+                showStatus('That WhatsApp number does not look valid.', 'error');
                 return;
             }
 
@@ -974,6 +981,7 @@
                         type: 'contact',
                         name,
                         email,
+                        phone,
                         message,
                         page: location.pathname,
                         visitorId: getVisitorId(),
@@ -983,7 +991,12 @@
                 const data = await res.json().catch(() => ({}));
 
                 if (res.ok && data.ok) {
-                    showStatus('Thanks! Your inquiry has been sent. You will hear back within 24 hours.', 'success');
+                    showStatus(
+                        data.whatsappSent
+                            ? 'Thanks! Your inquiry has been sent and a WhatsApp confirmation is on its way.'
+                            : 'Thanks! Your inquiry has been sent. You will hear back within 24 hours.',
+                        'success'
+                    );
                     form.reset();
                     btn.textContent = 'Sent Successfully';
                     btn.style.background = '#10b981';

@@ -14,3 +14,8 @@ NOTIFY_EMAIL=contact@dhamotharan.in
 
 # Optional: comma-separated IPs that never trigger visitor emails:
 IGNORE_IPS=
+
+# WhatsApp confirmation via WaGate (template: portfolio_contact_confirmation):
+WA_API_URL=https://wagate.opendrap.website/v1
+WA_API_TOKEN=
+WA_DEVICE_ID=dev_14211
