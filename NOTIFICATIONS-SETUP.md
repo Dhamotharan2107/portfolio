@@ -60,6 +60,8 @@ Add these to **Production** (and **Preview** if you use preview deployments):
 
 WhatsApp confirmations are optional: when all three `WA_*` variables are set, every contact form submission that includes a phone number also sends the `portfolio_contact_confirmation` template with `{ name }` to that visitor. Failures are logged and never block the email.
 
+Delivery is resilient: a submission succeeds when **either** email or WhatsApp works. If email is not configured (or the provider fails) but the WhatsApp message goes out, the visitor still sees success, and the lead is stored in the `VISITORS` KV namespace as `lead-fallback:<timestamp>:<id>` (30-day TTL) so it is not lost. Add `BREVO_API_KEY` or `RESEND_API_KEY` to restore email lead delivery.
+
 ### 2b. KV namespace (recommended)
 
 A KV namespace is what makes "unique visitor" detection reliable across requests and deployments. Without it, de-duplication only lasts inside one Worker instance (about an hour), so you may get occasional repeat emails.
@@ -153,6 +155,6 @@ The KV store only keeps a **hash** of the IP, not the raw address; the raw IP ap
 | Contact form shows "Could not send right now" | No email provider configured, or the API key/sender is invalid. Check the Pages Functions logs. |
 | No visitor email, but leads work | `VISITORS` KV binding missing (tracking still works, just de-dupes in memory), or the page was opened from `file://` where `/api/*` does not exist. |
 | Repeated visitor emails | KV binding missing, or the visitor is behind a changing IP (mobile networks commonly rotate IPs). |
-| `503 email_not_configured` | Add `BREVO_API_KEY` or `RESEND_API_KEY` and redeploy. |
+| `503 email_not_configured` | Add `BREVO_API_KEY` or `RESEND_API_KEY` and redeploy. If WhatsApp is configured, the form still works via the fallback. |
 | `502 delivery_failed` | Provider rejected the send — usually an unverified sender/domain. Check the function logs. |
 | `429 rate_limited` | More than 6 leads from one IP in an hour. |

@@ -131,39 +131,22 @@ export async function onRequestPost({ request, env }) {
 
     if (!providerConfigured(env)) {
         console.error('Lead not emailed: no RESEND_API_KEY or BREVO_API_KEY configured');
-        return json(
-            {
-                ok: false,
-                error: 'email_not_configured',
-                message: 'The form is not connected to email yet.',
-                fallbackEmail: FALLBACK_EMAIL,
-            },
-            503
-        );
     }
 
-    const result = await sendEmail(env, {
-        subject,
-        html,
-        text,
-        replyTo: email || undefined,
-    });
-
-    if (!result.delivered) {
-        console.error('lead email failed', result.error);
-        return json(
-            {
-                ok: false,
-                error: 'delivery_failed',
-                message: 'I could not deliver your message right now.',
-                fallbackEmail: FALLBACK_EMAIL,
-            },
-            502
-        );
+    // Email is the primary lead channel; WhatsApp is the fallback (and the
+    // visitor-facing confirmation). A submission succeeds when either works.
+    let emailDelivered = false;
+    if (providerConfigured(env)) {
+        const result = await sendEmail(env, {
+            subject,
+            html,
+            text,
+            replyTo: email || undefined,
+        });
+        emailDelivered = result.delivered;
+        if (!result.delivered) console.error('lead email failed', result.error);
     }
 
-    // Best-effort WhatsApp confirmation to the visitor. A failure here must never
-    // block the enquiry itself, which has already reached the owner by email.
     let whatsappSent = false;
     if (phone && whatsappConfigured(env)) {
         const wa = await sendWhatsApp(env, {
@@ -176,7 +159,60 @@ export async function onRequestPost({ request, env }) {
         if (!wa.sent) console.error('lead whatsapp failed', wa.error);
     }
 
-    return json({ ok: true, whatsappSent });
+    // If email did not go out, keep the lead in KV for 30 days so it is not
+    // lost while the form is running on the WhatsApp fallback.
+    if (!emailDelivered && env.VISITORS) {
+        try {
+            await env.VISITORS.put(
+                `lead-fallback:${Date.now()}:${submissionId}`,
+                JSON.stringify({
+                    type,
+                    name,
+                    email,
+                    phone,
+                    message,
+                    page,
+                    visitorId,
+                    location,
+                    ip: info.ip,
+                    userAgent: info.userAgent,
+                    time: when,
+                    whatsappSent,
+                }),
+                { expirationTtl: 60 * 60 * 24 * 30 }
+            );
+        } catch (err) {
+            console.error('lead fallback store failed', err);
+        }
+    }
+
+    if (emailDelivered || whatsappSent) {
+        return json({ ok: true, emailDelivered, whatsappSent });
+    }
+
+    if (!providerConfigured(env)) {
+        return json(
+            {
+                ok: false,
+                error: 'email_not_configured',
+                message: 'The form is not connected to email yet.',
+                fallbackEmail: FALLBACK_EMAIL,
+                whatsappConfigured: whatsappConfigured(env),
+            },
+            503
+        );
+    }
+
+    return json(
+        {
+            ok: false,
+            error: 'delivery_failed',
+            message: 'I could not deliver your message right now.',
+            fallbackEmail: FALLBACK_EMAIL,
+            whatsappConfigured: whatsappConfigured(env),
+        },
+        502
+    );
 }
 
 export async function onRequestGet() {
