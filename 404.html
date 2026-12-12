@@ -46,5 +46,43 @@
         <p>The page you are looking for doesn't exist or has been moved. Head back to Dhamotharan N's portfolio.</p>
         <a href="https://dhamotharan.in/" class="btn">Back to Portfolio</a>
     </div>
+    <script>
+        /* dhamotharan.in -> UptimeWatch tracking */
+        (function () {
+            // Skip local dev so preview traffic does not pollute analytics.
+            if (/^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname)) return;
+
+            var KEY = "pf_8EeXJvX9iSEEd08wYuhFtIc4L7x1rm7Tes-HCiWHIes";
+            var API = "https://uptime-new-puce.vercel.app";
+            var sid;
+            try { sid = sessionStorage.getItem("pw_sid"); } catch (err) {}
+            if (!sid) {
+                sid = Math.random().toString(36).slice(2) + Date.now().toString(36);
+                try { sessionStorage.setItem("pw_sid", sid); } catch (err) {}
+            }
+            function send(path, body) {
+                return fetch(API + path, {
+                    method: "POST", keepalive: true,
+                    headers: { "Content-Type": "application/json", "X-Api-Key": KEY },
+                    body: JSON.stringify(body)
+                }).catch(function () {});
+            }
+            send("/api/portfolio/p/visit", {
+                path: location.pathname,
+                url: location.href,
+                referrer: document.referrer,
+                title: document.title,
+                screen: window.screen.width + "x" + window.screen.height,
+                language: navigator.language,
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                session_id: sid
+            });
+            window.sendPortfolioContact = function (payload) {
+                payload = payload || {};
+                payload.page = location.pathname;
+                return send("/api/portfolio/p/contact", payload);
+            };
+        })();
+    </script>
 </body>
 </html>
