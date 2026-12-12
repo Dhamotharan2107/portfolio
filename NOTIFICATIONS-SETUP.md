@@ -20,16 +20,33 @@ The browser also stores a visitor id in `localStorage` and the chat transcript i
 
 ## 1. Pick an email provider
 
-The Worker cannot log in to Zoho Mail over SMTP, so it sends through an HTTP API. Either provider works — set **one** of the keys below.
+### Option A — Zoho Mail SMTP (preferred — matches `zoho_mail_mcp.py`)
 
-### Option A — Brevo (easiest with your existing domain)
+The Function sends mail through `smtp.zoho.in` on port 465 (implicit TLS) using
+Cloudflare's TCP sockets API, so it uses the same mailbox and app password as
+your local MCP server.
+
+1. In Zoho Mail: **Settings → Security → App Passwords → Generate** (use this,
+   not the normal account password).
+2. Add these variables in Cloudflare Pages (Production + Preview):
+   - `ZOHO_MAIL_EMAIL=contact@dhamotharan.in`
+   - `ZOHO_MAIL_PASSWORD=<app-specific password>`
+   - `ZOHO_SMTP_HOST=smtp.zoho.in`
+   - `ZOHO_SMTP_PORT=465`
+   - `ZOHO_SMTP_SECURITY=ssl`
+
+If Zoho SMTP fails (for example a wrong app password), the Function
+automatically falls back to Brevo/Resend when those keys are set, and the lead
+is still stored in KV so nothing is lost.
+
+### Option B — Brevo (HTTP fallback)
 
 1. Create a free account at <https://www.brevo.com> (300 emails/day free).
 2. Go to **Senders & IP → Senders → Add a sender** and verify `contact@dhamotharan.in`.
 3. Go to **SMTP & API → API Keys → Generate a new API key**.
 4. Add `BREVO_API_KEY` and `FROM_EMAIL=contact@dhamotharan.in` in Cloudflare (step 2).
 
-### Option B — Resend
+### Option C — Resend
 
 1. Create an account at <https://resend.com>.
 2. Add and verify the `dhamotharan.in` domain (add the DNS records it gives you).
@@ -48,7 +65,12 @@ Add these to **Production** (and **Preview** if you use preview deployments):
 
 | Variable | Required | Example | Purpose |
 | --- | --- | --- | --- |
-| `BREVO_API_KEY` | one of these | `xkeysib-...` | Brevo API key |
+| `ZOHO_MAIL_EMAIL` | preferred | `contact@dhamotharan.in` | Zoho mailbox used to send lead emails (same as `zoho_mail_mcp.py`). |
+| `ZOHO_MAIL_PASSWORD` | preferred | `app-specific password` | Zoho **app-specific** password for SMTP. |
+| `ZOHO_SMTP_HOST` | no | `smtp.zoho.in` | Zoho SMTP host. |
+| `ZOHO_SMTP_PORT` | no | `465` | SMTP SSL port. |
+| `ZOHO_SMTP_SECURITY` | no | `ssl` | Only `ssl` (port 465) is supported. |
+| `BREVO_API_KEY` | fallback | `xkeysib-...` | Brevo API key, used only if Zoho SMTP fails. |
 | `RESEND_API_KEY` | one of these | `re_...` | Resend API key |
 | `FROM_EMAIL` | yes | `contact@dhamotharan.in` | Verified sender address |
 | `FROM_NAME` | no | `Dhamotharan Portfolio` | Sender display name (Brevo) |

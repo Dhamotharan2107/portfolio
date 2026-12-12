@@ -1,7 +1,15 @@
 # Copy this file to .dev.vars for `wrangler pages dev`.
 # .dev.vars is git-ignored. Never commit real keys.
 
-# Pick ONE email provider:
+# Preferred: Zoho SMTP (same settings as zoho_mail_mcp.py).
+# Use the Zoho app-specific password, not the account password.
+ZOHO_MAIL_EMAIL=contact@dhamotharan.in
+ZOHO_MAIL_PASSWORD=
+ZOHO_SMTP_HOST=smtp.zoho.in
+ZOHO_SMTP_PORT=465
+ZOHO_SMTP_SECURITY=ssl
+
+# Optional fallback providers (used only if Zoho SMTP fails):
 BREVO_API_KEY=
 # RESEND_API_KEY=
 

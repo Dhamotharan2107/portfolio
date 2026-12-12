@@ -1,6 +1,8 @@
 // Shared helpers for Cloudflare Pages Functions.
 // Files inside functions/ that start with "_" are treated as libraries, not routes.
 
+import { zohoConfigured, sendSmtpMail } from './smtp.js';
+
 export const JSON_HEADERS = {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
@@ -85,16 +87,34 @@ export function formatDateTime(date = new Date()) {
 }
 
 export function providerConfigured(env) {
-    return Boolean(env.RESEND_API_KEY || env.BREVO_API_KEY);
+    return zohoConfigured(env) || Boolean(env.RESEND_API_KEY || env.BREVO_API_KEY);
 }
 
 /**
- * Sends an email through Resend (preferred) or Brevo.
- * Configure one of RESEND_API_KEY / BREVO_API_KEY in the Pages project.
+ * Sends an email through Zoho SMTP (preferred), falling back to Resend or Brevo.
+ * Configure ZOHO_MAIL_EMAIL / ZOHO_MAIL_PASSWORD (plus ZOHO_SMTP_HOST,
+ * ZOHO_SMTP_PORT, ZOHO_SMTP_SECURITY=ssl), or one of RESEND_API_KEY / BREVO_API_KEY.
  * Returns { delivered: boolean, error?: string }.
  */
 export async function sendEmail(env, { subject, html, text, replyTo, to }) {
     const recipient = to || env.NOTIFY_EMAIL || 'contact@dhamotharan.in';
+
+    // Zoho SMTP is preferred when configured (matches zoho_mail_mcp.py).
+    if (zohoConfigured(env)) {
+        try {
+            const result = await sendSmtpMail(env, {
+                to: recipient,
+                subject,
+                html,
+                text,
+                replyTo,
+            });
+            if (result.delivered) return result;
+        } catch (err) {
+            console.error('zoho smtp failed', err);
+            // Fall through to Resend/Brevo so a lead is not lost.
+        }
+    }
 
     try {
         if (env.RESEND_API_KEY) {
